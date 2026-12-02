@@ -1,3 +1,3 @@
 """Ranks pages by how likely each one is to lose search impressions next month."""
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
