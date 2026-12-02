@@ -1,7 +1,7 @@
 """Shared fixtures.
 
-`tiny_source` is a small warehouse on disk, laid out like the release, with values
-worked out by hand. `warehouse_run` reads the release on Hugging Face once per
+`tiny_source` is a small warehouse on disk laid out like the release. Its values
+are worked out by hand. `warehouse_run` reads the release on Hugging Face once per
 test session.
 """
 
@@ -73,32 +73,33 @@ def _write(con: duckdb.DuckDBPyConnection, rows: list[tuple], path: Path) -> Non
 
 def march_rows() -> list[tuple]:
     rows = []
-    # p_steady: 10 impressions, 1 click and position 2 on every day of March.
+    # p_steady has 10 impressions, 1 click and position 2 on every day of March.
     for day in range(1, 32):
         rows.append((f"2026-03-{day:02d}", "c1", "p_steady", True, 10, 1, 20))
-    # p_vanish: rows on the 5th and 6th only, then nothing in the second half.
+    # p_vanish has rows on the 5th and 6th only. The second half has none.
     rows.append(("2026-03-05", "c1", "p_vanish", True, 50, 0, 150))
     rows.append(("2026-03-06", "c1", "p_vanish", True, 60, 0, 180))
-    # p_late_only: client c3 starts exactly on 2026-01-01. Exactly 100 counted impressions.
+    # p_late_only belongs to c3, whose history starts on 2026-01-01. It has exactly 100
+    # counted impressions.
     rows.append(("2026-03-20", "c3", "p_late_only", True, 100, 5, 400))
     rows.append(("2026-03-21", "c3", "p_late_only", None, 1000, 50, 4000))
     rows.append(("2026-03-22", "c3", "p_late_only", False, 500, 25, 2000))
     rows.append(("2026-03-25", "c3", "p_late_only", True, 0, 0, 0))
-    # p_small: one impression under the floor.
+    # p_small is one impression under the floor.
     rows.append(("2026-03-02", "c1", "p_small", True, 99, 3, 99))
-    # p_other: client c2 starts after 2026-01-01.
+    # p_other belongs to c2, whose history starts after 2026-01-01.
     rows.append(("2026-03-02", "c2", "p_other", True, 500, 10, 500))
     return rows
 
 
 def april_rows() -> list[tuple]:
     return [
-        # 248 is exactly 80% of 310: not a decline.
+        # 248 is exactly 80% of 310. That isn't a decline.
         ("2026-04-03", "c1", "p_steady", True, 248, 9, 496),
         ("2026-04-04", "c1", "p_steady", False, 1000, 0, 0),
-        # 87 is under 80% of 110 (88): a decline.
+        # 80% of 110 is 88. 87 is under it. That's a decline.
         ("2026-04-03", "c1", "p_vanish", True, 87, 0, 261),
-        # p_late_only has no April row: counted as zero.
+        # p_late_only has no April row. It counts as zero.
         ("2026-04-03", "c2", "p_other", True, 5, 0, 5),
     ]
 

@@ -1,4 +1,4 @@
-"""The client split, the forest, and one deployment of the rule and the forest side by side."""
+"""The client split, the forest and one deployment of the rule and the forest side by side."""
 
 from dataclasses import dataclass, field
 

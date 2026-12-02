@@ -11,7 +11,6 @@ from bleedtracker.config import MIN_HISTORY, RELEASE
 from bleedtracker.metrics import TOP_K
 from bleedtracker.warehouse import Source, query
 
-SNAPSHOT_DATE = "2026-07-03"
 DECISION_DATE = "2026-05-31"
 STALE_DAYS = 180
 STALE_MIN_IMPRESSIONS = 500

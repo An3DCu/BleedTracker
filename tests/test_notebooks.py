@@ -1,4 +1,4 @@
-"""Every notebook runs top to bottom from the committed results, and no output carries an id."""
+"""Every notebook runs top to bottom from the committed results. No output carries an id."""
 
 import re
 from pathlib import Path

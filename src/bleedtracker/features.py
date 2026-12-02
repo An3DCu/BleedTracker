@@ -1,4 +1,4 @@
-"""The slice of pages in one feature month, with their five features.
+"""The slice of pages in one feature month and their five features.
 
 Everything here is measured inside the feature month. All of it is known on the month's last day.
 """
@@ -19,8 +19,9 @@ from bleedtracker.warehouse import Source, query
 def page_month_sql(source: Source, month: str) -> str:
     """SQL for one row per client and page in a month, inside the slice.
 
-    The slice: rows with search data available, clients with history from before
-    MIN_HISTORY, and pages with at least MIN_IMPRESSIONS impressions in the month.
+    The slice keeps rows with search data available. It keeps clients with history
+    from before MIN_HISTORY. It keeps pages with at least MIN_IMPRESSIONS
+    impressions in the month.
     """
     mid = second_half_start(month).isoformat()
     return f"""

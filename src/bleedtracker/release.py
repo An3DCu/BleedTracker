@@ -32,7 +32,7 @@ def load_open_frames(con, source: Source, original_momentum: bool = True) -> dic
 
 
 def load_sealed_features(con, source: Source, original_momentum: bool = True) -> pd.DataFrame:
-    """The sealed feature month, with no outcome column."""
+    """The sealed feature month. It carries no outcome column."""
     return build_features(load_page_months(con, source, SEALED_PAIR[0]), original_momentum)
 
 

@@ -22,8 +22,6 @@ PRE_REGISTERED = {
     "shadow_close_months": 2,
     "promotion_months": 2,
 }
-PSI_WATCH = 0.10
-
 # A7 came after the sealed month was opened. It uses the same line as A2. It only warns.
 A7_PSI = 0.25
 

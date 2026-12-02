@@ -14,7 +14,7 @@ BOOTSTRAP_DRAWS = 10_000
 
 
 def bootstrap_means(values, rng, draws: int = BOOTSTRAP_DRAWS) -> np.ndarray:
-    """Means of `draws` resamples of `values`, with replacement."""
+    """Means of `draws` resamples of `values`. Each resample draws with replacement."""
     values = np.asarray(values, dtype=float)
     return np.array([rng.choice(values, len(values), replace=True).mean() for _ in range(draws)])
 

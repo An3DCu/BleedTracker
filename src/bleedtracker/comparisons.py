@@ -1,4 +1,4 @@
-"""The rule and the forest against simpler rules, and what each feature is worth."""
+"""The rule and the forest against simpler rules. What each feature is worth."""
 
 import numpy as np
 import pandas as pd
@@ -110,7 +110,7 @@ def per_client_queue(pool: pd.DataFrame) -> dict:
 
 
 def ablation(train: pd.DataFrame, test: pd.DataFrame, forest_scores) -> dict:
-    """The forest's AUC with each feature left out, and with all five."""
+    """The forest's AUC with each feature left out in turn and with all five."""
     labels = test.label_declining
     result = {}
     for feature in FEATURES:

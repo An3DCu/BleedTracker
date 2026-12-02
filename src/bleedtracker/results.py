@@ -59,7 +59,7 @@ ABOUT = (
 
 
 def anchor_summary(frame: pd.DataFrame) -> dict:
-    """The first deployment, with the numbers my original checked it by."""
+    """The first deployment and the numbers my original checked it by."""
     deployment, train_clients, test_clients = anchor_deployment(frame)
     test = deployment.test
     zero = test[test.action_score == 0]
