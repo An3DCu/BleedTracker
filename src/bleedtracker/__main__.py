@@ -158,7 +158,9 @@ def main(argv=None) -> int:
         "reproduce", help="rebuild every result from the warehouse and check it"
     )
     rebuild.add_argument("--reports", type=Path, default=REPORTS, help="where to write the results")
-    redraw = commands.add_parser("figures", help="redraw the figures from reports/results.json")
+    redraw = commands.add_parser(
+        "figures", help="redraw the figures from the results files without a token"
+    )
     redraw.add_argument("--reports", type=Path, default=REPORTS, help="where the results are")
     upgrade = commands.add_parser(
         "upgrades", help="run every upgrade next to my original results, after checking them"

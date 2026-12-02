@@ -27,7 +27,7 @@ def precision_at_k(scores, labels, k: int = TOP_K) -> float:
 
 
 def margin_points(precision: float, base_rate: float) -> float:
-    """How far a queue's precision sits above the base rate of its pool, in points."""
+    """How many points a queue's precision sits above the base rate of its pool."""
     return 100 * (precision - base_rate)
 
 

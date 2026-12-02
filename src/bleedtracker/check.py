@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Comparison:
-    """How many numbers were compared, how many matched, and every difference."""
+    """How many numbers were compared and matched. Every difference is listed too."""
 
     numbers: int = 0
     matching: int = 0
@@ -41,18 +41,20 @@ def compare(got, expected, path: str = "", result: Comparison | None = None) -> 
     result = result if result is not None else Comparison()
     if isinstance(expected, dict):
         if not isinstance(got, dict):
-            result.differences.append(f"{path or 'results'}: expected a section, got {got!r}")
+            result.differences.append(
+                f"{path or 'results'} should be a section. The rebuild has {got!r}."
+            )
             return result
         for key, value in expected.items():
             where = f"{path}.{key}" if path else key
             if key not in got:
-                result.differences.append(f"{where}: missing")
+                result.differences.append(f"{where} is missing from the rebuild.")
                 continue
             compare(got[key], value, where, result)
         return result
     if isinstance(expected, list):
         if not isinstance(got, list) or len(got) != len(expected):
-            result.differences.append(f"{path}: expected {len(expected)} items")
+            result.differences.append(f"{path} should hold {len(expected)} items.")
             return result
         for i, (g, e) in enumerate(zip(got, expected, strict=True)):
             compare(g, e, f"{path}[{i}]", result)
@@ -63,5 +65,7 @@ def compare(got, expected, path: str = "", result: Comparison | None = None) -> 
         if is_number(expected):
             result.matching += 1
     else:
-        result.differences.append(f"{path}: original {expected!r}, rebuilt {got!r}")
+        result.differences.append(
+            f"{path} is {expected!r} in my original results and {got!r} in the rebuild."
+        )
     return result

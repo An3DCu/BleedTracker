@@ -1,6 +1,6 @@
 """The five deployments rebuilt from the warehouse and checked against my original results.
 
-Runs only with a token: pytest -m warehouse
+It needs a token. Run it with `pytest -m warehouse`.
 """
 
 import pytest

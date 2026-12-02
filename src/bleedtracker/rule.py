@@ -1,11 +1,11 @@
-"""The frozen rule: a hand-written score and a reason code for every page.
+"""The frozen rule. A hand-written score and a reason code for every page.
 
 action_score = severity × log1p(impressions) × (1 + underclick) × (1 + 0.5 × reachable)
 
-- severity: how far the second half of the month fell below 0.8 of the first half,
-  from 0 (not sliding) to 1 (no second-half impressions).
-- underclick: 1 when the page's CTR is below the median CTR of its position band.
-- reachable: 1 when the average position is between 1 and 20.
+Severity is how far the second half of the month fell below 0.8 of the first
+half. It runs from 0 (not sliding) to 1 (no second-half impressions). Underclick
+is 1 when the page's CTR is below the median CTR of its position band. Reachable
+is 1 when the average position is between 1 and 20.
 
 The score has no fitted weights. Its one fitted quantity is the median CTR per
 position band, learned on training clients only.

@@ -1,6 +1,6 @@
 """Comparisons, intervals, the data facts and the limitations, checked against my original results.
 
-Runs only with a token: pytest -m warehouse
+It needs a token. Run it with `pytest -m warehouse`.
 """
 
 import pytest

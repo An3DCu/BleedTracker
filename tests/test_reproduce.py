@@ -21,10 +21,10 @@ def test_differences_name_the_value():
     expected = {"a": 1, "b": {"c": 0.5, "d": [1.0, 2.0]}, "e": "RELEASE"}
     result = compare(got, expected)
     assert result.differences == [
-        "a: original 1, rebuilt 2",
-        "b.c: missing",
-        "b.d: expected 2 items",
-        "e: original 'RELEASE', rebuilt 'HOLD'",
+        "a is 1 in my original results and 2 in the rebuild.",
+        "b.c is missing from the rebuild.",
+        "b.d should hold 2 items.",
+        "e is 'RELEASE' in my original results and 'HOLD' in the rebuild.",
     ]
     assert (result.numbers, result.matching) == (1, 0)
 

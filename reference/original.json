@@ -1,5 +1,5 @@
 {
-  "about": "Values from my original analysis, copied exactly from its result files. Warehouse build v20260703. Rates are rounded to 4 decimals, as they were stored.",
+  "about": "Values from my original analysis, copied exactly from its result files. The biggest bleeds are the one exception. They are ranges built from my original five rows. Warehouse build v20260703. Rates are rounded to 4 decimals. They were stored that way.",
   "anchor": {
     "feature_month": "2026-03",
     "label_month": "2026-04",

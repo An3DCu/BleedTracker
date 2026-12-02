@@ -1,4 +1,4 @@
-"""The outcome: what each page did in the month after the feature month.
+"""The outcome. What each page did in the month after the feature month.
 
 This is the only module that reads a month after the decision moment.
 """

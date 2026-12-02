@@ -7,9 +7,9 @@ from bleedtracker.rule import action_score, band_median_ctr, reason_code, signal
 
 
 def train_frame() -> pd.DataFrame:
-    # up to 3: CTRs 0.02, 0.04, 0.06 -> median 0.04. Position 3.0 is the band's top edge.
-    # 3 to 10: position 3.5 is already in this band. CTRs 0.01, 0.03 -> median 0.02.
-    # over 20: one page with CTR 0 -> median 0. No training page in 10 to 20.
+    # Up to 3, the CTRs 0.02, 0.04 and 0.06 give a median of 0.04. Position 3.0 is the
+    # band's top edge. From 3 to 10, position 3.5 already counts. The CTRs 0.01 and
+    # 0.03 give 0.02. Over 20, one page with CTR 0 gives 0. No training page is in 10 to 20.
     return pd.DataFrame(
         {
             "position": [1.0, 2.0, 3.0, 3.5, 10.0, 25.0],
@@ -37,7 +37,7 @@ def test_band_medians_are_learned_from_the_rows_given():
 
 def test_signals():
     s = signals(pages(), band_median_ctr(train_frame()))
-    # A: 1 - 0.4 / 0.8 = 0.5. D: 1 - 0.6 / 0.8 = 0.25. F: momentum 5 clips to 0.
+    # For A, 1 - 0.4 / 0.8 = 0.5. For D, 1 - 0.6 / 0.8 = 0.25. F's momentum of 5 clips to 0.
     assert s.severity.tolist() == pytest.approx([0.5, 0.0, 1.0, 0.25, 0.0, 0.0])
     # E sits in 10 to 20. That band has no learned median. C's CTR 0 is not below a median of 0.
     assert s.underclick.tolist() == [1, 1, 0, 0, 0, 1]
