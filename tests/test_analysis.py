@@ -9,7 +9,7 @@ from bleedtracker.comparisons import (
     scorer_columns,
 )
 from bleedtracker.intervals import bootstrap_means, sealed_wilson, uncertainty
-from bleedtracker.population import biggest_bleeds, month_table, triage_numbers
+from bleedtracker.population import biggest_bleeds, bleed_ranges, month_table, triage_numbers
 from bleedtracker.reference import new_name
 
 
@@ -74,7 +74,7 @@ def test_the_two_bootstraps_share_one_stream():
         {"shadow_lift_points": v} for v in [-6.4, 16.5, 65.6, -3.3]
     ]
     result = uncertainty(rows, shadow)
-    # The four differences of my original ladder, in points.
+    # The four differences of my original ladder are in points.
     assert result["forest_minus_rule_points"] == [-10.0, 8.0, -2.0, 2.0]
     assert result["forest_minus_rule_mean_points"] == -0.5
     assert result["shadow_lift_mean_points"] == 18.1
@@ -123,13 +123,41 @@ def test_triage_numbers_worked_by_hand():
     assert triage["queue_recall"] == 0.5
 
 
+def test_bleed_ranges_worked_by_hand():
+    rows = [
+        {"momentum": 0.4, "rule_rank": 3, "forest_rank": 9},
+        {"momentum": 0.9, "rule_rank": 50, "forest_rank": 7},
+        {"momentum": 1.2, "rule_rank": 10, "forest_rank": 70},
+        {"momentum": 0.8, "rule_rank": 20, "forest_rank": 8},
+        {"momentum": 1.0, "rule_rank": 30, "forest_rank": 60},
+    ]
+    assert bleed_ranges(rows) == {
+        "largest": {"momentum": 0.4, "rule_rank": 3, "forest_rank": 9},
+        "next_four": {"momentum": [0.8, 1.2], "rule_rank": [10, 50], "forest_rank": [7, 70]},
+    }
+
+
 def test_biggest_bleeds_keep_no_page_impressions():
-    pool = frames_for_tables()[("2026-01", "2026-02")].assign(
-        momentum=[0.4, 1.0, 0.9, 0.2], action_score=[2.0, 0.0, 0.0, 3.0], forest_score=0.5
+    # Six pages. Page f lost the most (900), then a to e lost 500, 400, 300, 200 and 100.
+    pool = pd.DataFrame(
+        {
+            "imp": [1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0],
+            "imp_next": [500.0, 600.0, 700.0, 800.0, 900.0, 100.0],
+            "momentum": [0.5, 0.6, 0.7, 0.8, 0.95, 0.2],
+            "action_score": [5.0, 4.0, 3.0, 2.0, 1.0, 6.0],
+            "forest_score": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+        }
     )
-    rows = biggest_bleeds(pool, count=2)
-    assert all(set(r) == {"momentum", "rule_rank", "forest_rank"} for r in rows)
-    assert rows[0] == {"momentum": 0.2, "rule_rank": 1, "forest_rank": 4}
+    bleeds = biggest_bleeds(pool)
+    # The rule ranks f first. The forest ranks f first too.
+    assert bleeds["largest"] == {"momentum": 0.2, "rule_rank": 1, "forest_rank": 1}
+    # For pages a to d, the rule ranks 2 to 5 and the forest ranks 6 to 3.
+    assert bleeds["next_four"] == {
+        "momentum": [0.5, 0.8],
+        "rule_rank": [2, 5],
+        "forest_rank": [3, 6],
+    }
+    assert "imp" not in str(bleeds)
 
 
 def test_ablation_keys_get_new_feature_names():

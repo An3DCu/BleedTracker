@@ -1,7 +1,7 @@
 """What the data holds, who the results describe and the numbers behind each limitation.
 
-Everything read from the warehouse here is a count, a share or a date. The one
-page-level table, the biggest bleeds, keeps only momentum and the two ranks.
+Everything read from the warehouse here is a count, a share or a date. The biggest
+bleeds come out as one line for the largest and ranges for the next four.
 """
 
 import numpy as np
@@ -173,15 +173,28 @@ def triage_numbers(queue: pd.DataFrame, pool: pd.DataFrame) -> dict:
     }
 
 
-def biggest_bleeds(pool: pd.DataFrame, count: int = 5) -> list[dict]:
-    """Where the rule and the forest ranked the pages that lost the most impressions.
+BLEED_FIELDS = ["momentum", "rule_rank", "forest_rank"]
 
-    Only momentum and the two ranks are kept. No single page's impressions are.
+
+def bleed_ranges(rows: list[dict]) -> dict:
+    """The largest bleed on its own line. The next four as a low and a high per field."""
+    rest = rows[1:]
+    return {
+        "largest": rows[0],
+        "next_four": {f: [min(r[f] for r in rest), max(r[f] for r in rest)] for f in BLEED_FIELDS},
+    }
+
+
+def biggest_bleeds(pool: pd.DataFrame) -> dict:
+    """Where the rule and the forest ranked the five pages that lost the most impressions.
+
+    Only momentum and the two ranks are kept. No single page's impressions are. The
+    largest bleed keeps its own line. Bleeds two to five become ranges.
     """
     rule_rank = pool.action_score.rank(ascending=False, method="first")
     forest_rank = pool.forest_score.rank(ascending=False, method="first")
-    big = pool.assign(lost=pool.imp - pool.imp_next).nlargest(count, "lost")
-    return [
+    big = pool.assign(lost=pool.imp - pool.imp_next).nlargest(5, "lost")
+    rows = [
         {
             "momentum": float(np.round(row.momentum, 3)),
             "rule_rank": int(rule_rank[i]),
@@ -189,3 +202,4 @@ def biggest_bleeds(pool: pd.DataFrame, count: int = 5) -> list[dict]:
         }
         for i, row in big.iterrows()
     ]
+    return bleed_ranges(rows)

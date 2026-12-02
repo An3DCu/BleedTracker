@@ -1,7 +1,9 @@
 import numpy as np
 import pandas as pd
 
-from bleedtracker.deployments import ANCHOR_PAIR, PAIRS, plans, run_deployments
+from bleedtracker.deployments import ANCHOR_PAIR, PAIRS, SEALED_PAIR, plans, run_deployments
+from bleedtracker.measures import per_account_measures
+from bleedtracker.model import split_clients
 
 
 def test_plans():
@@ -48,3 +50,19 @@ def test_every_deployment_judges_only_held_out_clients():
         assert (queue.slot_type == "editor_slot").sum() <= 50
     anchor_pages = frames[ANCHOR_PAIR].client_hash_id.isin(ladder.test_clients).sum()
     assert ladder.rows[0]["pages"] == anchor_pages
+
+
+def test_a_held_out_client_with_no_scorable_page_is_left_out():
+    # In February and in the sealed month of my warehouse data, one held-out client had no
+    # page above the floor. Here one held-out client has no page in the sealed month.
+    frames = {pair: month_frame(i) for i, pair in enumerate(PAIRS)}
+    _, held_out = split_clients(frames[ANCHOR_PAIR])
+    missing = sorted(held_out)[0]
+    sealed = frames[SEALED_PAIR]
+    frames[SEALED_PAIR] = sealed[sealed.client_hash_id != missing]
+    ladder = run_deployments(frames)
+    assert ladder.rows[-1]["clients"] == len(held_out) - 1
+    _, pool = ladder.queues[plans()[-1].name]
+    measured = per_account_measures(pool, "action_score", eligible_only=False)
+    assert len(measured["slots_per_client"]) == len(held_out) - 1
+    assert sum(measured["slots_per_client"]) == 50

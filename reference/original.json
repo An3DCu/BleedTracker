@@ -614,33 +614,27 @@
     "impressions_lost_by_pool": 27588638,
     "impressions_in_front_of_editor": 634253,
     "impressions_share_covered": 0.023,
-    "biggest_bleeds": [
-      {
+    "biggest_bleeds": {
+      "largest": {
         "momentum_in_month": 0.449,
         "rule_rank": 268,
         "forest_rank": 1010
       },
-      {
-        "momentum_in_month": 0.855,
-        "rule_rank": 19670,
-        "forest_rank": 11054
-      },
-      {
-        "momentum_in_month": 0.981,
-        "rule_rank": 19820,
-        "forest_rank": 19831
-      },
-      {
-        "momentum_in_month": 1.241,
-        "rule_rank": 13366,
-        "forest_rank": 13710
-      },
-      {
-        "momentum_in_month": 0.967,
-        "rule_rank": 10018,
-        "forest_rank": 19983
+      "next_four": {
+        "momentum_in_month": [
+          0.855,
+          1.241
+        ],
+        "rule_rank": [
+          10018,
+          19820
+        ],
+        "forest_rank": [
+          11054,
+          19983
+        ]
       }
-    ]
+    }
   },
   "settings": {
     "seed": 42,
