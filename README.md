@@ -41,7 +41,7 @@ One editor at FlyRank can review about 50 pages a month. On 31 May 2026 I could 
 - Four forward deployments each train on month t and are judged on month t + 1.
 - An anchor deployment trains and judges on March. Its two sides are different clients.
 - June 2026 stayed sealed. A pre-release gate checked it without labels before it was opened once.
-- Two planted leaks show what a leak does. On April to May, AUC goes from 0.716 with the five features to 0.929 with next month's impressions and 1.0 with the label. [Notebook 03](notebooks/03_validation_and_sealed_month.ipynb) shows them.
+- Two planted leaks show what a leak does. On April to May, AUC goes from 0.716 with the five features to 0.93 with next month's impressions and 1.0 with the label. [Notebook 03](notebooks/03_validation_and_sealed_month.ipynb) shows them.
 - `python -m bleedtracker reproduce` checks 384 numbers against my original results in [`reference/original.json`](reference/original.json).
 
 ## Architecture
@@ -146,6 +146,10 @@ The first runs 166 unit tests on small hand-built frames. The second runs 35 tes
 | 2026-05 to 06, sealed | +24.4 | +26.4 | 73.6% | 0.98 |
 
 The margin is precision@50 minus the month's base rate. It's in points. Every number comes from [`reports/results.json`](reports/results.json). The forest's margin was ahead in two months and behind in two. The 90% bootstrap interval on the gap between them includes zero.
+
+The two margins are built differently. The rule's comes from the editor queue. That queue only takes pages the gates let through. The forest's comes from its top 50 of the whole pool.
+
+Simpler rules set the bar on the sealed month. "Steepest slide first" reached 0.94. "Biggest pages first" reached 0.56. Fifty random pages reached 0.736.
 
 ## Limitations
 
