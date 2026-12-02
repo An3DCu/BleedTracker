@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bleedtracker"
-version = "1.0.0"
+version = "1.0.1"
 description = "Ranks pages by how likely each one is to lose search impressions next month."
 readme = "README.md"
 license = "MIT"

@@ -37,7 +37,7 @@ One editor at FlyRank can review about 50 pages a month. On 31 May 2026 I could 
 
 ## Validation
 
-- The split is by client. 18 clients train. 9 are held out in every deployment.
+- The split is by client. 18 clients train and 9 are held out. In February and in the sealed month, one held-out client had no page above the floor. Those two are judged on 8 clients.
 - Four forward deployments each train on month t and are judged on month t + 1.
 - An anchor deployment trains and judges on March. Its two sides are different clients.
 - June 2026 stayed sealed. A pre-release gate checked it without labels before it was opened once.
@@ -149,11 +149,11 @@ The margin is precision@50 minus the month's base rate. It's in points. Every nu
 
 The two margins are built differently. The rule's comes from the editor queue. That queue only takes pages the gates let through. The forest's comes from its top 50 of the whole pool.
 
-Simpler rules set the bar on the sealed month. "Steepest slide first" reached 0.94. "Biggest pages first" reached 0.56. Fifty random pages reached 0.736.
+Simpler rules set the bar on the sealed month. "Steepest slide first" reached 0.94. "Biggest pages first" reached 0.56. Fifty random pages reached 0.736. "Steepest slide first" held 47 declines against my rule's 49.
 
 ## Limitations
 
-- The headline is mostly one client. The largest held-out client holds 90.2% of the sealed pool.
+- The headline is mostly one client. The largest held-out client holds 90.2% of the sealed pool. With five pages per held-out client, my rule falls from 0.98 to 0.825.
 - At a 73.6% base rate, precision@50 can't tell a clean model from a leaked one. AUC still can.
 - This is triage. The 50 slots cover 0.25% of the 19,549 declining pages in the sealed held-out pool.
 - The release ends in June 2026. No second sealed month could be tested.
