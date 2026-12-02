@@ -31,7 +31,9 @@ def draw_figures(results: dict | None, reports: Path, upgrades: dict | None = No
     """Draw the figures the given results can feed into the reports folder."""
     folder = reports / "figures"
     written = draw_all(results, folder, upgrades)
-    print(f"Drawing {len(written) // 2} figures in {folder.as_posix()} as PNG and SVG")
+    count = len(written) // 2
+    noun = "figure" if count == 1 else "figures"
+    print(f"Drawing {count} {noun} in {folder.as_posix()} as PNG and SVG")
 
 
 def figures(reports: Path) -> int:
