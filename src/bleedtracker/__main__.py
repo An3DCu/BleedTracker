@@ -27,20 +27,27 @@ def write_json(data: dict, path: Path) -> None:
     path.write_bytes((text + "\n").encode("utf-8"))
 
 
-def draw_figures(results: dict, reports: Path) -> None:
-    """Draw the three figures into the reports folder."""
+def draw_figures(results: dict | None, reports: Path, upgrades: dict | None = None) -> None:
+    """Draw the figures the given results can feed into the reports folder."""
     folder = reports / "figures"
-    written = draw_all(results, folder)
+    written = draw_all(results, folder, upgrades)
     print(f"Drawing {len(written) // 2} figures in {folder.as_posix()} as PNG and SVG")
 
 
 def figures(reports: Path) -> int:
-    """Redraw the figures from the results file. No token is needed."""
+    """Redraw the figures from the results files. No token is needed.
+
+    Figures 1 to 3 need `results.json`. Figure 4 is drawn when `upgrades.json` is there.
+    """
     results_path = reports / "results.json"
     if not results_path.is_file():
         print(f"{results_path.as_posix()} not found. Run python -m bleedtracker reproduce first.")
         return 2
-    draw_figures(json.loads(results_path.read_text(encoding="utf-8")), reports)
+    upgrades_path = reports / "upgrades.json"
+    upgrades = None
+    if upgrades_path.is_file():
+        upgrades = json.loads(upgrades_path.read_text(encoding="utf-8"))
+    draw_figures(json.loads(results_path.read_text(encoding="utf-8")), reports, upgrades)
     return 0
 
 
@@ -105,6 +112,7 @@ def upgrades(reports: Path) -> int:
     path = reports / "upgrades.json"
     print(f"Writing {path.as_posix()}")
     write_json(report, path)
+    draw_figures(None, reports, report)
     if sealed_v2 is not None:
         csv_path = reports / "sealed_queue_v2.csv"
         rows = write_queue_csv(*sealed_v2, csv_path, original_reasons=False)

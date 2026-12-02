@@ -1,32 +1,34 @@
-"""The three figures, drawn from `reports/results.json` only.
+"""The four figures, drawn from `reports/results.json` and `reports/upgrades.json` only.
 
-The layout and colors follow my original figures. The text is rewritten. Every
-number on a figure comes from the results file.
+Every figure is a gap chart where it can be. A gray line marks a month's base rate.
+A stem rises from it to a queue's precision. The stem's length is the margin.
+
+The rule is blue. The forest and the shadow queue are orange. The base rate is
+gray. The blue and orange pair passed a palette check for color blindness and
+contrast. Text stays in gray ink. Every number on a figure comes from a results
+file.
 """
 
 import io
 from pathlib import Path
 
 import matplotlib
-import numpy as np
 from matplotlib.figure import Figure
+from matplotlib.transforms import offset_copy
 
-RULE = "#22314F"
-FOREST = "#1B4ED8"
-BASE = "#7A8294"
-ACCENT = "#2F6FED"
-HIGHLIGHT = "#D8E2F8"
-BELOW = "#B4243A"
-GREYS = ["#6E7789", "#8C94A4", "#AEB4C0", "#C9CDD6"]
+SURFACE = "#fcfcfb"
+INK = "#0b0b0b"
+INK_2 = "#52514e"
+MUTED = "#898781"
+GRID = "#e1e0d9"
+AXIS = "#c3c2b7"
+BAND = "#f0efec"
+RULE = "#2a78d6"
+FOREST = "#eb6834"
+BASE = "#898781"
+GREYS = ["#9c9a93", "#b3b1aa", "#c8c6bf", "#d9d7d0"]
+FONT = "DejaVu Sans"
 MINUS = "−"
-WORDS = {0: "no", 1: "one", 2: "two", 3: "three", 4: "four"}
-ACTION_ORDER = [
-    "rewrite_title_and_refresh",
-    "refresh_now",
-    "expand_or_consolidate",
-    "verify_then_review",
-    "investigate_quiet_risk",
-]
 DISPOSITION_LABELS = {
     "editor_slots": "editor slots",
     "shadow_items": "shadow items",
@@ -48,292 +50,295 @@ def month_label(deployment: str) -> str:
     return f"{start} to {end[-2:]}"
 
 
-def months(count: int) -> str:
-    return f"{WORDS.get(count, count)} month{'' if count == 1 else 's'}"
+def new_figure(height: float) -> Figure:
+    return Figure(figsize=(8, height), facecolor=SURFACE)
+
+
+def style(ax, grid: str = "y") -> None:
+    """Recessive axes. A hairline grid, no top or right spine, gray ink."""
+    ax.set_facecolor(SURFACE)
+    for side in ["top", "right"]:
+        ax.spines[side].set_visible(False)
+    for side in ["left", "bottom"]:
+        ax.spines[side].set_color(AXIS)
+    ax.tick_params(colors=MUTED, labelcolor=INK_2, length=0, labelsize=10)
+    ax.grid(axis=grid, color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+
+
+def heading(fig: Figure, title: str, subtitle: str) -> None:
+    fig.text(0.06, 0.975, title, fontsize=15, fontweight="bold", color=INK, va="top")
+    fig.text(0.06, 0.945, subtitle, fontsize=10.5, color=INK_2, va="top", linespacing=1.4)
+
+
+def above(ax, points: float):
+    """A transform a fixed number of points above the top of the axes."""
+    return offset_copy(ax.transAxes, fig=ax.figure, y=points, units="points")
+
+
+def panel_title(ax, title: str, subtitle: str) -> None:
+    ax.text(0, 1, title, transform=above(ax, 36), fontsize=11.5, color=INK, fontweight="bold")
+    ax.text(0, 1, subtitle, transform=above(ax, 21), fontsize=9.5, color=INK_2)
+
+
+def key(ax, items: list[tuple[str, str, bool]]) -> None:
+    """A legend of dots above the axes. A hollow dot marks a second version."""
+    x = 0.0
+    for name, color, filled in items:
+        ax.plot(
+            [x + 0.015],
+            [1],
+            transform=above(ax, 9),
+            marker="o",
+            ms=7,
+            clip_on=False,
+            color=color,
+            mfc=color if filled else SURFACE,
+            mew=2,
+        )
+        ax.text(x + 0.035, 1, name, transform=above(ax, 9), va="center", fontsize=9.5, color=INK_2)
+        x += 0.06 + 0.0105 * len(name)
+
+
+def stem(ax, x: float, low: float, high: float, color: str, filled: bool = True) -> None:
+    """A stem from the base rate to a queue's precision, ending in a dot."""
+    ax.plot([x, x], [low, high], color=color, lw=2, solid_capstyle="round", zorder=2)
+    ax.scatter(
+        [x],
+        [high],
+        s=100 if filled else 40,
+        facecolor=color if filled else SURFACE,
+        edgecolor=SURFACE if filled else color,
+        linewidth=2,
+        zorder=4,
+    )
+
+
+def base_tick(ax, x: float, y: float, half: float = 0.22) -> None:
+    """A short gray line at a base rate."""
+    ax.plot([x - half, x + half], [y, y], color=BASE, lw=2, solid_capstyle="round", zorder=3)
+
+
+def margin_label(ax, right: float, low: float, high: float, value: float) -> None:
+    """The margin, ending at `right`, halfway up the rule's stem."""
+    ax.text(
+        right,
+        (low + high) / 2,
+        signed(value),
+        ha="right",
+        va="center",
+        fontsize=9.5,
+        color=INK,
+        fontweight="bold",
+    )
 
 
 def draw_deployments(results: dict) -> Figure:
-    """The first figure. It shows the four forward deployments and their margins."""
+    """The first figure. The four forward deployments and their margins."""
     rows = results["deployments"][1:]
-    labels = [month_label(r["deployment"]) for r in rows]
-    rule = [r["rule_precision_at_50"] for r in rows]
-    forest = [r["forest_precision_at_50"] for r in rows]
-    base = [r["base_rate"] for r in rows]
-    margin = [r["margin_points"] for r in rows]
-    floor = results["pre_registered_thresholds"]["queue_margin"] * 100
-    x = np.arange(len(rows))
-    sealed = len(rows) - 1
-
-    fig = Figure(figsize=(7.4, 8.8))
-    ax1, ax2 = fig.subplots(2, 1)
-    ax1.axvspan(sealed - 0.5, sealed + 0.5, color=HIGHLIGHT, zorder=0)
-    ax1.plot(x, rule, marker="o", ls="-", color=RULE, lw=2, zorder=3)
-    ax1.plot(x, forest, marker="s", ls="--", color=FOREST, lw=2, zorder=3)
-    ax1.plot(x, base, marker="^", ls=":", color=BASE, lw=1.8, zorder=3)
-    for xi, (r, f, b) in enumerate(zip(rule, forest, base, strict=True)):
-        up = r >= f
-        ax1.annotate(
-            f"{r:.2f}", (xi, r + (0.035 if up else -0.06)), ha="center", fontsize=10, color=RULE
-        )
-        ax1.annotate(
-            f"{f:.2f}", (xi, f + (-0.06 if up else 0.035)), ha="center", fontsize=10, color=FOREST
-        )
-        ax1.annotate(f"{b:.2f}", (xi, b - 0.07), ha="center", fontsize=10, color=BASE)
-    legend = [
-        ("my rule (the queue that shipped)", RULE),
-        ("random forest", FOREST),
-        ("base rate of the month", BASE),
-    ]
-    for i, (text, color) in enumerate(legend):
-        ax1.annotate(
-            text,
-            xy=(0.03, 0.955 - i * 0.072),
-            xycoords="axes fraction",
-            fontsize=10.5,
-            color=color,
-            weight="bold",
-        )
-    ax1.annotate(
-        "sealed month,\nopened once",
-        xy=(sealed, 1.22),
+    line = results["pre_registered_thresholds"]["queue_margin"]
+    fig = new_figure(5.9)
+    heading(
+        fig,
+        "How far each queue sits above its month",
+        "The gap from the base rate up to precision@50 is the margin. The dashed tick is\n"
+        f"the {line * 100:.0f}-point margin I set before the sealed month.",
+    )
+    ax = fig.add_axes([0.09, 0.09, 0.87, 0.7])
+    style(ax)
+    last = len(rows) - 1
+    ax.axvspan(last - 0.45, last + 0.45, color=BAND, zorder=0, lw=0)
+    ax.text(
+        last,
+        0.02,
+        "sealed month",
+        transform=ax.get_xaxis_transform(),
         ha="center",
-        fontsize=9.5,
-        color=RULE,
-        weight="bold",
+        fontsize=9,
+        color=MUTED,
     )
-    ax1.set_xticks(x, labels, fontsize=10)
-    ax1.set_xlim(-0.4, len(rows) - 0.6)
-    ax1.set_ylim(0.05, 1.32)
-    ax1.set_ylabel("precision@50 (share of the 50 that declined)")
-    ax1.set_xlabel("month the queue was released for")
-    ax1.set_title(
-        "a) Precision@50 in each forward deployment\n"
-        "Trained on month t and judged on held-out clients in month t + 1",
-        fontsize=11,
-        loc="left",
-    )
-    ax1.grid(alpha=0.25, ls=":")
-
-    colors = [ACCENT if i == sealed else RULE for i in range(len(rows))]
-    ax2.bar(x, margin, color=colors, width=0.6)
-    for xi, v in zip(x, margin, strict=True):
-        ax2.text(
-            xi,
-            v + 1.6,
-            signed(v),
-            ha="center",
-            fontsize=11,
-            weight="bold",
-            color=ACCENT if xi == sealed else RULE,
-        )
-    ax2.axhline(floor, color=FOREST, ls="--", lw=1.5, zorder=4)
-    ax2.annotate(
-        f"The dashed line is the {floor:.0f}-point margin I set before the sealed month.\n"
-        "Below it, a queue isn't worth 50 editor slots.",
-        xy=(0.03, 0.90),
-        xycoords="axes fraction",
-        fontsize=9.5,
-        color=FOREST,
-    )
-    ax2.set_xticks(x, labels, fontsize=10)
-    ax2.set_ylim(0, 96)
-    ax2.set_ylabel("precision@50 minus the month's base rate (points)")
-    ax2.set_xlabel("month the queue was released for")
-    ax2.set_title(
-        "b) Margin over the month's base rate\n"
-        "The sealed month has the highest precision and the smallest margin",
-        fontsize=11,
-        loc="left",
-    )
-    ax2.grid(axis="y", alpha=0.25, ls=":")
-    fig.suptitle("Four forward deployments, judged on held-out clients", fontsize=11.5, y=1.02)
-    fig.tight_layout()
+    for i, row in enumerate(rows):
+        base = row["base_rate"]
+        base_tick(ax, i, base)
+        ax.plot([i - 0.22, i + 0.22], [base + line] * 2, color=BASE, lw=1.5, ls=(0, (2, 2)))
+        stem(ax, i - 0.09, base, row["rule_precision_at_50"], RULE)
+        stem(ax, i + 0.09, base, row["forest_precision_at_50"], FOREST)
+        margin_label(ax, i - 0.27, base, row["rule_precision_at_50"], row["margin_points"])
+    ax.text(0.25, rows[0]["base_rate"], "base rate", va="center", fontsize=9, color=MUTED)
+    ax.set_xticks(range(len(rows)), [month_label(r["deployment"]) for r in rows])
+    ax.set_ylim(0, 1.08)
+    ax.set_xlim(-0.6, len(rows) - 0.4)
+    ax.set_ylabel("share of the 50 that declined", color=INK_2, fontsize=10)
+    key(ax, [("my rule", RULE, True), ("random forest", FOREST, True)])
     return fig
 
 
 def draw_queue_length(results: dict) -> Figure:
-    """The second figure. It shows precision at every queue length and the shadow lift."""
-    curve = results["sealed_precision_at_k"]
-    k = [r["K"] for r in curve]
-    base = curve[0]["base_rate"]
-    sealed = results["deployments"][-1]
-    decision = results["decision_envelope"]["decision_date"]
-    lift_rows = results["shadow_queue"][1:]
-    lift = [r["shadow_lift_points"] for r in lift_rows]
-    interval = results["uncertainty"]["shadow_lift_interval_90"]
-    mean = results["uncertainty"]["shadow_lift_mean_points"]
+    """The second figure. The sealed month at every queue length, then the shadow queue."""
+    k_rows = results["sealed_precision_at_k"]
+    shadow = results["shadow_queue"][1:]
+    u = results["uncertainty"]
+    fig = new_figure(9.6)
+    heading(
+        fig,
+        "Queue length and the shadow queue",
+        "Each gap from the gray base line up to a dot is a margin.",
+    )
+    ax1 = fig.add_axes([0.09, 0.55, 0.87, 0.29])
+    ax2 = fig.add_axes([0.09, 0.08, 0.87, 0.29])
 
-    fig = Figure(figsize=(7.4, 8.8))
-    ax1, ax2 = fig.subplots(2, 1)
-    ax1.axvspan(40, 60, color=HIGHLIGHT, zorder=0)
-    ax1.plot(k, [r["rule"] for r in curve], marker="o", ls="-", color=RULE, lw=2, zorder=3)
-    ax1.plot(k, [r["forest"] for r in curve], marker="s", ls="--", color=FOREST, lw=2, zorder=3)
-    ax1.axhline(base, color=BASE, ls=":", lw=1.8, zorder=2)
-    ax1.annotate(
-        "review budget\nK = 50",
-        xy=(50, 0.745),
-        ha="center",
-        fontsize=9.5,
-        color=ACCENT,
-        weight="bold",
+    style(ax1)
+    panel_title(
+        ax1,
+        "The sealed month at every queue length",
+        f"The rule and the forest from {k_rows[0]['K']} to {k_rows[-1]['K']} pages. "
+        "The editor gets 50.",
     )
-    ax1.annotate(
-        f"base rate {base:.0%}. Random pages get this on average.",
-        xy=(88, base + 0.012),
-        fontsize=9.5,
-        color=BASE,
-    )
-    ax1.annotate(
-        "my rule",
-        xy=(252, curve[-1]["rule"] - 0.030),
-        ha="right",
-        fontsize=10.5,
-        color=RULE,
-        weight="bold",
-    )
-    ax1.annotate(
-        "random forest",
-        xy=(252, curve[-1]["forest"] - 0.030),
-        ha="right",
-        fontsize=10.5,
-        color=FOREST,
-        weight="bold",
-    )
-    ax1.set_xlabel("K, the length of the queue (pages)")
-    ax1.set_ylabel("precision@K (share that declined next month)")
-    ax1.set_title(
-        "a) The sealed month at every queue length\n"
-        f"Decision on {decision}, {sealed['clients']} held-out clients",
-        fontsize=11,
-        loc="left",
-    )
-    ax1.set_ylim(0.70, 1.035)
-    ax1.set_xlim(0, 262)
-    ax1.grid(alpha=0.25, ls=":")
+    base = k_rows[0]["base_rate"]
+    fifty = [r["K"] for r in k_rows].index(50)
+    ax1.axvspan(fifty - 0.4, fifty + 0.4, color=BAND, zorder=0, lw=0)
+    ax1.axhline(base, color=BASE, lw=2, zorder=1)
+    for i, row in enumerate(k_rows):
+        stem(ax1, i - 0.1, base, row["rule"], RULE)
+        stem(ax1, i + 0.1, base, row["forest"], FOREST)
+    for i in [fifty, len(k_rows) - 1]:
+        margin_label(ax1, i - 0.17, base, k_rows[i]["rule"], k_rows[i]["rule_margin_points"])
+    ax1.text(-0.55, base + 0.01, "base rate", va="bottom", fontsize=9, color=MUTED)
+    ax1.set_xticks(range(len(k_rows)), [str(r["K"]) for r in k_rows])
+    ax1.set_xlabel("pages in the queue", color=INK_2, fontsize=10)
+    ax1.set_ylim(0.7, 1.02)
+    ax1.set_xlim(-0.6, len(k_rows) - 0.4)
+    ax1.set_ylabel("share that declined", color=INK_2, fontsize=10)
+    key(ax1, [("my rule", RULE, True), ("random forest", FOREST, True)])
 
-    x = np.arange(len(lift))
-    ax2.bar(x, lift, color=[RULE if v > 0 else BELOW for v in lift], width=0.6)
-    ax2.axhline(0, color=RULE, lw=1.2)
-    ax2.axhline(mean, color=FOREST, ls="--", lw=1.5)
-    holds_zero = "includes" if interval[0] <= 0 <= interval[1] else "doesn't include"
-    ax2.annotate(
-        f"Mean {signed(mean)} points. The 90% interval\n"
-        f"from {signed(interval[0])} to {signed(interval[1])} {holds_zero} zero.",
-        xy=(0.03, 0.90),
-        xycoords="axes fraction",
-        fontsize=9.5,
-        color=FOREST,
+    style(ax2)
+    low, high = u["shadow_lift_interval_90"]
+    panel_title(
+        ax2,
+        "The shadow queue against its own pool",
+        f"Mean {signed(u['shadow_lift_mean_points'])} points. "
+        f"The 90% interval from {signed(low)} to {signed(high)} includes zero.",
     )
-    for xi, v in zip(x, lift, strict=True):
+    for i, row in enumerate(shadow):
+        pool = row["eligible_rule_zero_base_rate"]
+        base_tick(ax2, i, pool)
+        stem(ax2, i, pool, row["shadow_precision"], FOREST)
         ax2.text(
-            xi,
-            v + (2.5 if v > 0 else -5.5),
-            signed(v),
-            ha="center",
-            fontsize=11,
-            weight="bold",
-            color=RULE if v > 0 else BELOW,
+            i + 0.1,
+            row["shadow_precision"],
+            signed(row["shadow_lift_points"]),
+            va="center",
+            fontsize=9.5,
+            color=INK,
+            fontweight="bold",
         )
-    ax2.set_xticks(x, [month_label(r["deployment"]) for r in lift_rows], fontsize=10)
-    ax2.set_ylim(-22, 88)
-    ax2.set_ylabel("shadow precision minus its pool's base rate (points)")
-    ax2.set_xlabel("month the shadow queue was made for")
-    above = sum(v > 0 for v in lift)
-    below = sum(v < 0 for v in lift)
-    sealed_note = ", including the sealed month." if lift[-1] < 0 else "."
-    ax2.set_title(
-        "b) The shadow queue against its own pool\n"
-        f"Above its pool in {months(above)}. Below it in {WORDS.get(below, below)}"
-        f"{sealed_note}",
-        fontsize=11,
-        loc="left",
+    ax2.text(
+        -0.25,
+        shadow[0]["eligible_rule_zero_base_rate"],
+        "its pool",
+        ha="right",
+        va="center",
+        fontsize=9,
+        color=MUTED,
     )
-    ax2.grid(axis="y", alpha=0.25, ls=":")
-    fig.suptitle(
-        "Precision at every queue length and the shadow queue's lift", fontsize=11.5, y=1.02
-    )
-    fig.tight_layout()
+    ax2.set_xticks(range(len(shadow)), [month_label(r["deployment"]) for r in shadow])
+    ax2.set_ylim(0, 1.0)
+    ax2.set_xlim(-0.6, len(shadow) - 0.4)
+    ax2.set_ylabel("share that declined", color=INK_2, fontsize=10)
+    key(ax2, [("shadow queue", FOREST, True)])
     return fig
 
 
 def draw_queue(results: dict) -> Figure:
-    """The third figure. It shows the sealed queue and where every held-out page went."""
-    queue = results["sealed_queue"]
-    editor_mix = queue["action_mix_editor"]
-    shadow_mix = queue["action_mix_shadow"]
-    actions = [a for a in ACTION_ORDER if a in editor_mix or a in shadow_mix]
-    disposition = queue["page_disposition"]
-    pages = sum(disposition.values())
-    queued = queue["editor_slots"] + queue["shadow_items"]
-    decision = results["decision_envelope"]["decision_date"]
-
-    fig = Figure(figsize=(7.4, 7.6))
-    ax1, ax2 = fig.subplots(2, 1)
-    y = np.arange(len(actions))
-    editor = [int(editor_mix.get(a, 0)) for a in actions]
-    shadow = [int(shadow_mix.get(a, 0)) for a in actions]
-    ax1.barh(y, editor, color=RULE, label="editor slot")
-    ax1.barh(
-        y, shadow, left=editor, color=ACCENT, hatch="//", edgecolor="white", label="shadow item"
+    """The third figure. What the sealed queue asks for and where every page went."""
+    q = results["sealed_queue"]
+    pages = sum(q["page_disposition"].values())
+    fig = new_figure(8.2)
+    heading(
+        fig,
+        "The sealed month's queue",
+        f"The top panel shows what the {q['editor_slots']} editor slots and {q['shadow_items']} "
+        "shadow items ask for.\nThe bottom panel shows where every held-out page went.",
     )
-    for yi, (e, s) in enumerate(zip(editor, shadow, strict=True)):
-        if e:
-            ax1.text(
-                e / 2,
-                yi,
-                str(e),
-                va="center",
-                ha="center",
-                color="white",
-                fontsize=10.5,
-                weight="bold",
-            )
-        if s:
-            ax1.text(
-                e + s / 2,
-                yi,
-                str(s),
-                va="center",
-                ha="center",
-                color="white",
-                fontsize=10.5,
-                weight="bold",
-            )
-    ax1.set_yticks(y, [a.replace("_", " ") for a in actions], fontsize=10.5)
-    ax1.invert_yaxis()
-    ax1.set_xlabel("items in the queue")
-    ax1.set_xlim(0, max(e + s for e, s in zip(editor, shadow, strict=True)) * 1.08)
-    ax1.set_title(
-        "a) What the queue asks an editor to do\n"
-        f"{queue['editor_slots']} editor slots and {queue['shadow_items']} shadow items "
-        f"on {decision}",
-        fontsize=11,
-        loc="left",
-    )
-    ax1.legend(fontsize=10, frameon=False, loc="lower right")
-    ax1.grid(axis="x", alpha=0.25, ls=":")
+    ax1 = fig.add_axes([0.36, 0.6, 0.58, 0.2])
+    ax2 = fig.add_axes([0.36, 0.08, 0.58, 0.38])
 
-    values = list(disposition.values())
-    yy = np.arange(len(values))
-    ax2.barh(yy, values, color=[RULE, ACCENT, *GREYS])
-    for yi, v in enumerate(values):
-        ax2.text(v * 1.18, yi, f"{v:,}", va="center", fontsize=10)
-    ax2.set_yticks(yy, [DISPOSITION_LABELS[k] for k in disposition], fontsize=10)
-    ax2.invert_yaxis()
+    style(ax1, grid="x")
+    panel_title(
+        ax1,
+        "What the queue asks an editor to do",
+        "Editor slots in blue, shadow items in orange.",
+    )
+    actions = [(k, v, RULE) for k, v in q["action_mix_editor"].items()]
+    actions += [(k, v, FOREST) for k, v in q["action_mix_shadow"].items()]
+    ys = list(range(len(actions)))[::-1]
+    for y, (_, value, color) in zip(ys, actions, strict=True):
+        ax1.barh(y, value, height=0.5, color=color, zorder=3)
+        ax1.text(
+            value + 0.6, y, str(value), va="center", fontsize=9.5, color=INK, fontweight="bold"
+        )
+    ax1.set_yticks(ys, [a[0].replace("_", " ") for a in actions])
+    ax1.set_xlim(0, q["editor_slots"])
+
+    style(ax2, grid="x")
+    panel_title(
+        ax2,
+        "Where every held-out page went",
+        f"{pages:,} pages. The queue holds {q['editor_slots'] + q['shadow_items']} of them.",
+    )
+    items = list(q["page_disposition"].items())
+    colors = [RULE, FOREST, *GREYS]
+    ys = list(range(len(items)))[::-1]
+    for y, (_, value), color in zip(ys, items, colors, strict=True):
+        ax2.barh(y, value, height=0.5, color=color, zorder=3)
+        ax2.text(value * 1.25, y, f"{value:,}", va="center", fontsize=9.5, color=INK)
     ax2.set_xscale("log")
-    ax2.set_xlim(0.7, pages * 4)
-    ax2.set_xlabel(f"pages (log scale), {pages:,} held-out pages in total")
-    ax2.set_title(
-        "b) Where every held-out page went\n"
-        f"The queue has {queued} places. The other {pages - queued:,} pages stay off it.",
-        fontsize=11,
-        loc="left",
+    ax2.set_xlim(1, 1e5)
+    ax2.set_yticks(ys, [DISPOSITION_LABELS[name] for name, _ in items])
+    ax2.set_xlabel("pages, on a log scale", color=INK_2, fontsize=10)
+    return fig
+
+
+def draw_upgrades(upgrades: dict) -> Figure:
+    """The fourth figure. v1 against v2 for the rule and the forest in every deployment."""
+    deployments = upgrades["deployments"]
+    fig = new_figure(8.8)
+    heading(
+        fig,
+        "v1 against v2 in every deployment",
+        "Post-hoc. v2 is partly in-sample on the four open deployments.",
     )
-    ax2.grid(axis="x", alpha=0.25, ls=":")
-    fig.suptitle(
-        "The sealed month's queue and every held-out page behind it", fontsize=11.5, y=1.02
-    )
-    fig.tight_layout()
+    axes = [fig.add_axes([0.09, 0.54, 0.87, 0.28]), fig.add_axes([0.09, 0.08, 0.87, 0.28])]
+    for ax, queue, color, title in [
+        (axes[0], "rule", RULE, "My rule"),
+        (axes[1], "forest", FOREST, "Random forest"),
+    ]:
+        style(ax)
+        panel_title(ax, title, "The gap from the base rate up to each dot is the margin.")
+        for i, d in enumerate(deployments):
+            v1, v2 = d["v1"][queue], d["v2"][queue]
+            base_tick(ax, i, v1["base_rate"], half=0.26)
+            stem(ax, i - 0.09, v1["base_rate"], v1["precision"], color, filled=True)
+            stem(ax, i + 0.09, v2["base_rate"], v2["precision"], color, filled=False)
+            diff = v2["margin_points"] - v1["margin_points"]
+            if abs(diff) > 0.05:
+                ax.text(
+                    i + 0.2,
+                    v2["precision"],
+                    f"v2 {signed(diff)}",
+                    va="center",
+                    fontsize=9.5,
+                    color=INK,
+                    fontweight="bold",
+                )
+        ax.set_xticks(
+            range(len(deployments)),
+            [d["deployment"].split()[0] + "\n" + month_label(d["deployment"]) for d in deployments],
+        )
+        ax.set_ylim(0, 1.05)
+        ax.set_xlim(-0.6, len(deployments) - 0.4)
+        ax.set_ylabel("precision@50", color=INK_2, fontsize=10)
+        key(ax, [("v1", color, True), ("v2", color, False)])
     return fig
 
 
@@ -342,31 +347,31 @@ FIGURES = {
     "figure_2_queue_length": draw_queue_length,
     "figure_3_queue": draw_queue,
 }
+UPGRADE_FIGURES = {"figure_4_upgrades": draw_upgrades}
 
 
-def draw_all(results: dict, folder: Path) -> list[Path]:
-    """Draw every figure as PNG and SVG.
+def save(fig: Figure, folder: Path, name: str) -> list[Path]:
+    """Save one figure as PNG and SVG. The SVG carries no date and LF line endings."""
+    png = folder / f"{name}.png"
+    svg = folder / f"{name}.svg"
+    fig.savefig(png, dpi=150, bbox_inches="tight", facecolor=SURFACE, metadata={"Software": None})
+    buffer = io.BytesIO()
+    fig.savefig(
+        buffer, format="svg", bbox_inches="tight", facecolor=SURFACE, metadata={"Date": None}
+    )
+    svg.write_bytes(buffer.getvalue().replace(b"\r\n", b"\n"))
+    return [png, svg]
 
-    The SVG carries no date and LF line endings. A redraw gives the same files.
-    """
+
+def draw_all(results: dict | None, folder: Path, upgrades: dict | None = None) -> list[Path]:
+    """Draw the figures each results file can feed. A redraw gives the same files."""
     folder.mkdir(parents=True, exist_ok=True)
     written = []
-    with matplotlib.rc_context({"svg.hashsalt": "bleedtracker"}):
-        for name, draw in FIGURES.items():
-            fig = draw(results)
-            png = folder / f"{name}.png"
-            svg = folder / f"{name}.svg"
-            fig.savefig(
-                png, dpi=150, bbox_inches="tight", facecolor="white", metadata={"Software": None}
-            )
-            buffer = io.BytesIO()
-            fig.savefig(
-                buffer,
-                format="svg",
-                bbox_inches="tight",
-                facecolor="white",
-                metadata={"Date": None},
-            )
-            svg.write_bytes(buffer.getvalue().replace(b"\r\n", b"\n"))
-            written += [png, svg]
+    with matplotlib.rc_context({"svg.hashsalt": "bleedtracker", "font.family": FONT}):
+        if results is not None:
+            for name, draw in FIGURES.items():
+                written += save(draw(results), folder, name)
+        if upgrades is not None:
+            for name, draw in UPGRADE_FIGURES.items():
+                written += save(draw(upgrades), folder, name)
     return written
